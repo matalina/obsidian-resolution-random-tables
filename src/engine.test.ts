@@ -192,8 +192,25 @@ describe('commands', () => {
 			for (const order of [rows, [...rows].reverse()]) {
 				const reg = new TableRegistry();
 				reg.setFile('x.md', parseTables(['## Bands', '| d20 | x |', '|-|-|', ...order].join('\n'), 'x.md'));
-				expect([2, 3, 5, 6, 11].map((n) => task('task:2 bands', n, reg)).join('')).toBe('BCCDE');
+				expect([1, 2, 3, 5, 6, 11].map((n) => task('task:2 bands', n, reg)).join('')).toBe('ABCCDE');
+				expect([1, 2, 3, 7, 8].map((n) => task('task:1 bands', n, reg)).join('')).toBe('ABDDE');
+				expect(task('task:1 -3 bands', 2, reg)).toBe('A');
 			}
+		});
+
+		it('a modifier that drops the total below 1 lands on the bottom row', () => {
+			for (let level = 0; level <= 10; level++) {
+				for (const n of [1, 2, 3]) expect(task(`task:${level} -3`, n), `level ${level}`).toBe('Fail, and');
+				expect(task(`task:${level} -12`, 2), `level ${level}`).toBe('Fail, and');
+				expect(task(`task:${level} -3`, 5), `level ${level}`).toBe('Fail, but');
+			}
+		});
+
+		it('leaves a fixed row at the top of a table alone', () => {
+			const reg = new TableRegistry();
+			const rows = ['| 20 | Crit |', '| DC+ | Hit |', '| DC-9-DC-1 | Miss |'];
+			reg.setFile('x.md', parseTables(['## Bands', '| d20 | x |', '|-|-|', ...rows].join('\n'), 'x.md'));
+			expect([20, 12, 5, 1].map((n) => task('task:4 bands', n, reg))).toEqual(['Crit', 'Hit', 'Miss', 'Miss']);
 		});
 
 		it('leaves a table with its own row for 2 alone', () => {
