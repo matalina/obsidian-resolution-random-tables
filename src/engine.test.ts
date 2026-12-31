@@ -169,6 +169,41 @@ describe('commands', () => {
 		expect(runCommand(parseCommand('task:2')!, env(face(9, 20), settings))).toEqual({ ok: true, text: 'Success, but' });
 	});
 
+	describe('low DCs, where 2-DC-6 has no room', () => {
+		const settings = { ...DEFAULT_RESOLUTION, showRolls: false };
+		const task = (code: string, n: number, reg = registry()) => {
+			const out = runCommand(parseCommand(code)!, { registry: reg, settings, rng: face(n, 20) });
+			return out.ok ? out.text : out.error;
+		};
+
+		it('a 2 is "but" on the failing side at every level', () => {
+			for (let level = 0; level <= 10; level++) {
+				expect(task(`task:${level}`, 1), `level ${level}`).toBe('Fail, and');
+				expect(task(`task:${level}`, 2), `level ${level}`).toBe('Fail, but');
+			}
+			// Everything above the 2 stays where it was: DC 3 and DC 6
+			expect([3, 7, 8].map((n) => task('task:1', n))).toEqual(['Success', 'Success', 'Success, and']);
+			expect([3, 5, 6, 11].map((n) => task('task:2', n))).toEqual(['Success, but', 'Success, but', 'Success', 'Success, and']);
+			expect([2, 3, 4].map((n) => task('task:3', n))).toEqual(['Fail, but', 'Fail, but', 'Success, but']);
+		});
+
+		it('works for vault tables, whichever way up they are written', () => {
+			const rows = ['| 1 | A |', '| 2-DC-6 | B |', '| DC-5–DC-1 | C |', '| DC-DC+4 | D |', '| DC+5+ | E |'];
+			for (const order of [rows, [...rows].reverse()]) {
+				const reg = new TableRegistry();
+				reg.setFile('x.md', parseTables(['## Bands', '| d20 | x |', '|-|-|', ...order].join('\n'), 'x.md'));
+				expect([2, 3, 5, 6, 11].map((n) => task('task:2 bands', n, reg)).join('')).toBe('BCCDE');
+			}
+		});
+
+		it('leaves a table with its own row for 2 alone', () => {
+			const reg = new TableRegistry();
+			const rows = ['| 1 | A |', '| 2 | Two |', '| 2-DC-6 | B |', '| DC-5–DC-1 | C |', '| DC+ | D |'];
+			reg.setFile('x.md', parseTables(['## Bands', '| d20 | x |', '|-|-|', ...rows].join('\n'), 'x.md'));
+			expect(task('task:1 bands', 2, reg)).toBe('Two');
+		});
+	});
+
 	it('a results table overrides the DC settings and clamps', () => {
 		// dc: 12, shift: 2 → likely = DC 10
 		expect(runCommand(parseCommand('oracle:+ door')!, env(face(10, 20)))).toEqual({

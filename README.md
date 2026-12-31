@@ -120,6 +120,8 @@ Without a results table, both use five bands counted from the DC:
 | DC to DC+4   | Yes      | Success       |
 | DC+5 and up  | Yes, and | Success, and  |
 
+A 2 is always "No, but" or "Fail, but", even when the DC is too low for that band to have any room. Your own tables work the same way: a row like `2-DC-6` always keeps its first number.
+
 ### Your own results table
 
 Put a table name after the oracle's likelihood or the task's level: `oracle:+ door`, `task:3 trap-outcome`. Its rows can count from the DC, so they move with the likelihood or level:

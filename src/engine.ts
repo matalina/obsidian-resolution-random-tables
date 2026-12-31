@@ -176,6 +176,14 @@ function rowFor(table: RandomTable, natural: number, total: number, dc: number |
 	const natRow = table.rows.find((r) => r.range?.natural === natural);
 	if (natRow) return natRow;
 
+	// `2-DC-6` at a low DC ends before it starts. The row still keeps its first number, ahead of the
+	// rows that start from the DC, so a 2 is never pushed up into the next band.
+	const squeezed = table.rows.find(({ range }) => {
+		if (!range?.min || !range.max || range.min.dc || !range.max.dc || range.min.n !== total) return false;
+		const max = termValue(range.max, dc);
+		return max !== null && max < total;
+	});
+
 	let lowest: { row: TableRow; min: number } | null = null;
 	let highest: { row: TableRow; min: number } | null = null;
 	for (const row of table.rows) {
@@ -183,7 +191,7 @@ function rowFor(table: RandomTable, natural: number, total: number, dc: number |
 		const min = bound(row.range.min, dc, -Infinity);
 		const max = bound(row.range.max, dc, Infinity);
 		if (min === null || max === null) throw new RollError(`"${table.name}" counts from the DC — use it with oracle: or task:`);
-		if (total >= min && total <= max) return row;
+		if (total >= min && total <= max) return squeezed && row.range.min?.dc ? squeezed : row;
 		if (!lowest || min < lowest.min) lowest = { row, min };
 		if (!highest || min > highest.min) highest = { row, min };
 	}
